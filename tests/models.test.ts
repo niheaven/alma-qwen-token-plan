@@ -50,7 +50,7 @@ test("capabilities come from the known table, then from family heuristics", () =
 	assert.equal(max?.capabilities.reasoning, true);
 	assert.equal(glm?.capabilities.vision, false);
 	assert.equal(deepseek?.capabilities.vision, false);
-	assert.equal(deepseek?.maxOutputTokens, 384_000);
+	assert.equal(deepseek?.maxOutputTokens, 393_216);
 
 	const [unknown] = modelsFor(["qwen9.9-hypothetical"]);
 	assert.equal(unknown?.contextWindow, 1_000_000);

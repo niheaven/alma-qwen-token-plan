@@ -67,7 +67,7 @@ const KNOWN: Record<string, Known> = {
 		maxTokens: 131_072,
 		vision: false,
 	},
-	"qwen3.7-plus": { contextWindow: 1_000_000, maxTokens: 65_536, vision: true },
+	"qwen3.7-plus": { contextWindow: 1_000_000, maxTokens: 131_072, vision: true },
 	"qwen3.6-plus": { contextWindow: 1_000_000, maxTokens: 65_536, vision: true },
 	"qwen3.6-flash": {
 		contextWindow: 1_000_000,
@@ -76,27 +76,27 @@ const KNOWN: Record<string, Known> = {
 	},
 	"deepseek-v4-pro": {
 		contextWindow: 1_000_000,
-		maxTokens: 384_000,
+		maxTokens: 393_216,
 		vision: false,
 	},
 	"deepseek-v4-pro-0813": {
 		contextWindow: 1_000_000,
-		maxTokens: 384_000,
+		maxTokens: 393_216,
 		vision: false,
 	},
 	"deepseek-v4-flash-0731": {
 		contextWindow: 1_000_000,
-		maxTokens: 384_000,
+		maxTokens: 393_216,
 		vision: false,
 	},
 	"deepseek-v4.1-flash": {
 		contextWindow: 1_000_000,
-		maxTokens: 384_000,
+		maxTokens: 393_216,
 		vision: true,
 	},
 	"deepseek-v4.1-flash-1017": {
 		contextWindow: 1_000_000,
-		maxTokens: 384_000,
+		maxTokens: 393_216,
 		vision: true,
 	},
 	"glm-5.2": { contextWindow: 1_048_576, maxTokens: 131_072, vision: false },
@@ -172,7 +172,7 @@ function buildModel(id: string): ProviderModel {
 		name: prettyName(id),
 		contextWindow: known?.contextWindow ?? 1_000_000,
 		maxOutputTokens:
-			known?.maxTokens ?? (/^deepseek/i.test(id) ? 384_000 : 65_536),
+			known?.maxTokens ?? (/^deepseek/i.test(id) ? 393_216 : 65_536),
 		capabilities: {
 			streaming: true,
 			reasoning: true,
