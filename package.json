@@ -16,6 +16,6 @@
 		"@biomejs/biome": "2.6.9",
 		"@types/node": "^26.0.0",
 		"alma-plugin-api": "^0.1.2",
-		"typescript": "^5.9.0"
+		"typescript": "^7.0.2"
 	}
 }
