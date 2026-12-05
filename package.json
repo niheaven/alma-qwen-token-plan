@@ -1,0 +1,21 @@
+{
+	"name": "alma-qwen-token-plan",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Qwen Token Plan provider plugin for Alma",
+	"license": "MIT",
+	"scripts": {
+		"test": "node --test tests/*.test.ts",
+		"typecheck": "tsc --noEmit",
+		"check": "biome check .",
+		"format": "biome format --write .",
+		"lint": "biome check ."
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.9",
+		"@types/node": "^26.0.0",
+		"alma-plugin-api": "^0.1.2",
+		"typescript": "^5.9.0"
+	}
+}

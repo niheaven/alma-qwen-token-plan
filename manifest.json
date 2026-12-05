@@ -1,0 +1,47 @@
+{
+	"id": "qwen-token-plan",
+	"name": "Qwen Token Plan",
+	"version": "0.1.0",
+	"description": "Use a Qwen Token Plan subscription (sk-sp-…) in Alma: China or International, live model catalog, Qwen/DeepSeek/GLM/Kimi over the plan's Responses wire.",
+	"author": {
+		"name": "Hsiao-nan Cheung",
+		"url": "https://github.com/niheaven"
+	},
+	"main": "main.js",
+	"engines": {
+		"alma": "^0.1.0"
+	},
+	"type": "provider",
+	"permissions": [
+		"network:fetch",
+		"network:domain:token-plan.maas.qianwenaiapi.com",
+		"network:domain:token-plan.maas.qwencloudapi.com",
+		"providers:manage",
+		"notifications"
+	],
+	"activationEvents": ["onStartup"],
+	"contributes": {
+		"providers": [
+			{
+				"id": "qwen-token-plan",
+				"name": "Qwen Token Plan",
+				"authType": "api-key"
+			}
+		],
+		"commands": [
+			{
+				"id": "qwen-token-plan.login",
+				"title": "Login to Qwen Token Plan"
+			},
+			{
+				"id": "qwen-token-plan.logout",
+				"title": "Logout from Qwen Token Plan"
+			},
+			{
+				"id": "qwen-token-plan.status",
+				"title": "Qwen Token Plan Status"
+			}
+		]
+	},
+	"keywords": ["qwen", "dashscope", "token-plan", "provider", "bailian"]
+}
