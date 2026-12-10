@@ -30,6 +30,8 @@ test("chat-only Anthropic-wire ids and media ids are filtered out", () => {
 		"MiniMax-M2.5",
 		"qwen-image-3.0-pro",
 		"wan2.7-image",
+		"wan3.0-video",
+		"happywan",
 		"qwen-audio-3.0-tts-plus",
 		"qwen3.8-omni",
 		"text-embedding-v4",
@@ -62,6 +64,28 @@ test("glm-5.4 is the first glm that takes images", () => {
 	assert.equal(glm?.capabilities.vision, true);
 	assert.equal(glm?.contextWindow, 1_048_576);
 	assert.equal(glm?.maxOutputTokens, 131_072);
+});
+
+test("kimi-k3.1-pro carries its 1M window and 1M output", () => {
+	const [kimi] = modelsFor(["kimi-k3.1-pro"]);
+	assert.equal(kimi?.contextWindow, 1_048_576);
+	assert.equal(kimi?.maxOutputTokens, 1_048_576);
+	assert.equal(kimi?.capabilities.vision, true);
+});
+
+test("display names use the brand casing", () => {
+	const names = Object.fromEntries(
+		modelsFor([
+			"qwen4-max",
+			"deepseek-v4.1-flash-1017",
+			"glm-5.4",
+			"kimi-k3.1-pro",
+		]).map((model) => [model.id, model.name]),
+	);
+	assert.equal(names["qwen4-max"], "Qwen 4 Max");
+	assert.equal(names["deepseek-v4.1-flash-1017"], "DeepSeek V4.1 Flash 1017");
+	assert.equal(names["glm-5.4"], "GLM 5.4");
+	assert.equal(names["kimi-k3.1-pro"], "Kimi K3.1 Pro");
 });
 
 test("the catalog never repeats an id and keeps the fallback non-empty", () => {

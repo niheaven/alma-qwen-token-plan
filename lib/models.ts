@@ -22,7 +22,7 @@ export interface ProviderModel {
 }
 
 const NON_CHAT =
-	/(image|audio|video|tts|asr|embed|rerank|wan2|omni|livetranslate|realtime)/i;
+	/(image|audio|video|tts|asr|embed|rerank|wan|omni|livetranslate|realtime)/i;
 const RESPONSES_FAMILY = /^(qwen|deepseek)/i;
 /** Verified on /responses: glm-5.2, glm-5.3 and glm-5.4; glm-5 and glm-5.1 are agent-disabled. */
 const RESPONSES_GLM = /^glm-(?:5\.[2-9]|[6-9])/i;
@@ -67,7 +67,11 @@ const KNOWN: Record<string, Known> = {
 		maxTokens: 131_072,
 		vision: false,
 	},
-	"qwen3.7-plus": { contextWindow: 1_000_000, maxTokens: 131_072, vision: true },
+	"qwen3.7-plus": {
+		contextWindow: 1_000_000,
+		maxTokens: 131_072,
+		vision: true,
+	},
 	"qwen3.6-plus": { contextWindow: 1_000_000, maxTokens: 65_536, vision: true },
 	"qwen3.6-flash": {
 		contextWindow: 1_000_000,
@@ -104,6 +108,13 @@ const KNOWN: Record<string, Known> = {
 	// The first glm on the plan that takes images; earlier ones reject them with
 	// "The current model only supports text modality".
 	"glm-5.4": { contextWindow: 1_048_576, maxTokens: 131_072, vision: true },
+	// kimi-k3.1-pro answers every effort value (probed: `none` returns no reasoning
+	// item and 0 reasoning tokens, the rest think); window and output are both 1M.
+	"kimi-k3.1-pro": {
+		contextWindow: 1_048_576,
+		maxTokens: 1_048_576,
+		vision: true,
+	},
 };
 
 /**
@@ -160,8 +171,12 @@ function prettyName(id: string): string {
 	return id
 		.replace(/^qwen/i, "Qwen ")
 		.replace(/^deepseek/i, "DeepSeek ")
+		.replace(/^glm/i, "GLM ")
+		.replace(/^kimi/i, "Kimi ")
+		.replace(/^minimax/i, "MiniMax ")
 		.replace(/-/g, " ")
 		.replace(/\b([a-z])/g, (s) => s.toUpperCase())
+		.replace(/\s+/g, " ")
 		.trim();
 }
 
