@@ -28,8 +28,20 @@ const RESPONSES_FAMILY = /^(qwen|deepseek)/i;
 const RESPONSES_GLM = /^glm-(?:5\.[2-9]|[6-9])/i;
 /** kimi-k3 and kimi-k3.1-pro speak the Responses wire; kimi-k2.* does not. */
 const RESPONSES_KIMI = /^kimi-k3/i;
-const TEXT_ONLY_FAMILY = /^(deepseek|glm|auto)/i;
-const EFFORTS = new Set(["low", "medium", "high", "xhigh"]);
+// Same text-only heuristic as pi: deepseek v4.1-flash takes images, so the
+// v4-pro / v4-flash prefixes are the text-only ones.
+const TEXT_ONLY_FAMILY =
+	/^deepseek-v4-pro|^deepseek-v4-flash|^glm|^auto|^minimax/i;
+const LEVEL_ORDER = [
+	"off",
+	"minimal",
+	"low",
+	"medium",
+	"high",
+	"xhigh",
+	"max",
+] as const;
+type Level = (typeof LEVEL_ORDER)[number];
 
 /** Whether an id is a chat model the Responses wire can serve. */
 export function isResponsesModel(id: string): boolean {
@@ -118,53 +130,141 @@ const KNOWN: Record<string, Known> = {
 };
 
 /**
- * Thinking levels the plan accepts per family, verified on the endpoint. A model
- * absent from this table takes every level Alma sends except `max`, which
- * collapses onto `xhigh`. glm-5.3 and older reject `medium`/`xhigh`, and
- * glm-5.4 rejects `none`/`minimal`/`medium`/`xhigh`, so a wrong level is a 400.
+ * Thinking levels the plan accepts per family, verified on the endpoint. A
+ * level mapped to `null` is not offered at all; a missing one above is offered
+ * with the same name. The shapes are copied from pi's per-model
+ * `thinkingLevelMap`, so `clampEffort` lands on the same effort pi does for
+ * every level.
  */
-const EFFORT_MAP: { test: RegExp; levels: Record<string, string | null> }[] = [
+const EFFORT_MAP: {
+	test: RegExp;
+	levels: Partial<Record<Level, string | null>>;
+}[] = [
 	{
+		// glm-5.3 / glm-5.4: low, high and max only.
 		test: /^glm-5\.[34]/i,
 		levels: {
-			none: null,
-			minimal: "low",
+			off: null,
+			minimal: null,
 			low: "low",
-			medium: "high",
+			medium: null,
 			high: "high",
-			xhigh: "max",
+			xhigh: null,
 			max: "max",
 		},
 	},
 	{
+		// glm-5.2: high and max only.
 		test: /^glm-5\.2/i,
 		levels: {
-			none: null,
-			minimal: "high",
-			low: "high",
+			off: null,
+			minimal: null,
+			low: null,
+			medium: null,
+			high: "high",
+			xhigh: null,
+			max: "max",
+		},
+	},
+	{
+		// qwen4-max documents only low/high/xhigh, with minimal→low and max→xhigh.
+		test: /^qwen4-max/i,
+		levels: {
+			off: null,
+			minimal: "low",
+			low: "low",
 			medium: "high",
 			high: "high",
-			xhigh: "max",
+			xhigh: "xhigh",
+			max: "xhigh",
+		},
+	},
+	{
+		// Qwen 3.8 offers low, medium and xhigh only.
+		test: /^qwen3\.8/i,
+		levels: {
+			off: null,
+			minimal: null,
+			low: "low",
+			medium: "medium",
+			high: null,
+			xhigh: "xhigh",
+			max: null,
+		},
+	},
+	{
+		// deepseek offers low, high and max only.
+		test: /^deepseek/i,
+		levels: {
+			off: null,
+			minimal: null,
+			low: "low",
+			medium: null,
+			high: "high",
+			xhigh: null,
 			max: "max",
 		},
 	},
 ];
 
+/** What every other model takes: every level but `off` and `minimal`.
+ * `off` is `null` so the effort is dropped and the provider default applies. */
+const DEFAULT_LEVELS: Partial<Record<Level, string | null>> = {
+	off: null,
+	minimal: null,
+	low: "low",
+	medium: "medium",
+	high: "high",
+	xhigh: "xhigh",
+	max: "max",
+};
+
+/** Offered levels: `null` is not offered, and xhigh/max need an explicit name. */
+function offeredLevels(levels: Partial<Record<Level, string | null>>): Level[] {
+	return LEVEL_ORDER.filter((level) => {
+		const mapped = levels[level];
+		if (mapped === null) return false;
+		if (level === "xhigh" || level === "max") return mapped !== undefined;
+		return true;
+	});
+}
+
 /**
- * Clamps a thinking effort to a level the model accepts: `undefined` means "send
- * no `reasoning` field at all", so the provider default applies.
+ * Clamps a thinking effort to a level the model accepts, the way pi's
+ * `clampThinkingLevel` does: the requested level if offered, else the nearest
+ * offered one (upwards first, then downwards, like pi). `undefined` means "send
+ * no `reasoning` field at all", which is what `off` means on every model here
+ * because none of them offers it.
  */
 export function clampEffort(model: string, value: unknown): string | undefined {
 	if (typeof value !== "string") return undefined;
-	const effort = value.trim().toLowerCase();
-	const mapped = EFFORT_MAP.find((entry) => entry.test.test(model))?.levels[
-		effort
-	];
-	if (mapped !== undefined) return mapped ?? undefined;
-	if (effort === "none") return undefined;
-	if (effort === "minimal") return "low";
-	if (effort === "max") return "xhigh";
-	return EFFORTS.has(effort) ? effort : "medium";
+	const raw = value.trim().toLowerCase();
+	const wanted = raw === "none" ? "off" : raw;
+	const levels =
+		EFFORT_MAP.find((entry) => entry.test.test(model))?.levels ??
+		DEFAULT_LEVELS;
+	const offered = offeredLevels(levels);
+	if (offered.length === 0) return undefined;
+
+	let chosen: Level;
+	if ((offered as string[]).includes(wanted)) {
+		chosen = wanted as Level;
+	} else {
+		const index = (LEVEL_ORDER as readonly string[]).indexOf(wanted);
+		if (index === -1) {
+			chosen = offered[0];
+		} else {
+			chosen =
+				LEVEL_ORDER.slice(index).find((level) => offered.includes(level)) ??
+				LEVEL_ORDER.slice(0, index)
+					.toReversed()
+					.find((level) => offered.includes(level)) ??
+				offered[0];
+		}
+	}
+
+	if (chosen === "off") return undefined;
+	return levels[chosen] ?? chosen;
 }
 
 function prettyName(id: string): string {

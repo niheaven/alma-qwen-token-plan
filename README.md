@@ -64,16 +64,24 @@ Without a login, the environment can supply the credential instead:
 
 The provider advertises the reasoning capability, so the composer's thinking level is
 offered. Alma's level names (`none`, `minimal`, `max`, …) do not all exist on the plan, so
-the request body is rewritten in flight, per model:
+the request body is rewritten in flight, per model, the way pi's `clampThinkingLevel`
+works: the requested level if the model offers it, else the nearest one it does (next
+higher, then next lower). Sending an unsupported level is a 400 on these models.
 
-- default: `max` → `xhigh`, `minimal` → `low`, `none` → the `reasoning` field is dropped
-- `glm-5.3` / `glm-5.4` (only `low`, `high`, `max` accepted): `none` → dropped,
-  `minimal` → `low`, `medium` → `high`, `xhigh` → `max`
-- `glm-5.2` (only `none`, `high`, `max` accepted): `minimal`/`low`/`medium` → `high`,
-  `xhigh` → `max`, `none` → dropped
+- default (`auto`, `qwen3.7-*`, `qwen3.6-*`, `kimi-k3.1-pro`): every level except `none`
+  and `minimal`; both land on `low`, and `max` is passed through as `max`
+- `qwen4-max` / `qwen4-max-preview` (documents only `low`, `high`, `xhigh`):
+  `minimal` → `low`, `medium` → `high`, `max` → `xhigh`
+- `qwen3.8-*` (offers `low`, `medium`, `xhigh`): `minimal` → `low`, `high`/`max` → `xhigh`
+- `deepseek-*` (offers `low`, `high`, `max`): `minimal` → `low`, `medium` → `high`,
+  `xhigh` → `max`
+- `glm-5.3` / `glm-5.4` (offers `low`, `high`, `max`): `minimal` → `low`,
+  `medium` → `high`, `xhigh` → `max`
+- `glm-5.2` (offers `high`, `max`): `none`/`minimal`/`low`/`medium` → `high`,
+  `xhigh` → `max`
 
-Sending an unsupported level is a 400 on those models, which is why the mapping is not a
-single global table.
+`none` never disables thinking on these models because none of them offers `off`; it
+clamps up to the lowest level the model accepts.
 
 ## Commands
 

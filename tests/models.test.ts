@@ -97,15 +97,64 @@ test("the catalog never repeats an id and keeps the fallback non-empty", () => {
 	assert.equal(modelsFor(FALLBACK_IDS).length, FALLBACK_IDS.length);
 });
 
-test("default models take Alma's levels, with max collapsed onto xhigh", () => {
-	assert.equal(clampEffort("qwen4-max", "low"), "low");
-	assert.equal(clampEffort("qwen4-max", "HIGH"), "high");
-	assert.equal(clampEffort("qwen4-max", "xhigh"), "xhigh");
-	assert.equal(clampEffort("qwen4-max", "max"), "xhigh");
-	assert.equal(clampEffort("qwen4-max", "minimal"), "low");
-	assert.equal(clampEffort("qwen4-max", "none"), undefined);
-	assert.equal(clampEffort("qwen4-max", "weird"), "medium");
-	assert.equal(clampEffort("qwen4-max", undefined), undefined);
+test("default models take Alma's levels as-is, with minimal and none clamped to low", () => {
+	for (const model of [
+		"auto",
+		"qwen3.7-max",
+		"qwen3.6-plus",
+		"kimi-k3.1-pro",
+	]) {
+		assert.equal(clampEffort(model, "low"), "low", model);
+		assert.equal(clampEffort(model, "HIGH"), "high", model);
+		assert.equal(clampEffort(model, "xhigh"), "xhigh", model);
+		assert.equal(clampEffort(model, "max"), "max", model);
+		assert.equal(clampEffort(model, "minimal"), "low", model);
+		assert.equal(clampEffort(model, "none"), "low", model);
+		assert.equal(clampEffort(model, "weird"), "low", model);
+		assert.equal(clampEffort(model, undefined), undefined);
+	}
+});
+
+test("qwen4-max documents only low, high and xhigh", () => {
+	for (const model of ["qwen4-max", "qwen4-max-preview"]) {
+		assert.equal(clampEffort(model, "minimal"), "low", model);
+		assert.equal(clampEffort(model, "low"), "low", model);
+		assert.equal(clampEffort(model, "medium"), "high", model);
+		assert.equal(clampEffort(model, "high"), "high", model);
+		assert.equal(clampEffort(model, "xhigh"), "xhigh", model);
+		assert.equal(clampEffort(model, "max"), "xhigh", model);
+		assert.equal(clampEffort(model, "none"), "low", model);
+	}
+});
+
+test("qwen3.8 has no high or max: both land on xhigh", () => {
+	for (const model of ["qwen3.8-max", "qwen3.8-flash"]) {
+		assert.equal(clampEffort(model, "minimal"), "low", model);
+		assert.equal(clampEffort(model, "low"), "low", model);
+		assert.equal(clampEffort(model, "medium"), "medium", model);
+		assert.equal(clampEffort(model, "high"), "xhigh", model);
+		assert.equal(clampEffort(model, "xhigh"), "xhigh", model);
+		assert.equal(clampEffort(model, "max"), "xhigh", model);
+		assert.equal(clampEffort(model, "none"), "low", model);
+	}
+});
+
+test("deepseek offers only low, high and max", () => {
+	for (const model of [
+		"deepseek-v4-pro",
+		"deepseek-v4-pro-0813",
+		"deepseek-v4-flash-0731",
+		"deepseek-v4.1-flash",
+		"deepseek-v4.1-flash-1017",
+	]) {
+		assert.equal(clampEffort(model, "minimal"), "low", model);
+		assert.equal(clampEffort(model, "low"), "low", model);
+		assert.equal(clampEffort(model, "medium"), "high", model);
+		assert.equal(clampEffort(model, "high"), "high", model);
+		assert.equal(clampEffort(model, "xhigh"), "max", model);
+		assert.equal(clampEffort(model, "max"), "max", model);
+		assert.equal(clampEffort(model, "none"), "low", model);
+	}
 });
 
 test("glm-5.3 and glm-5.4 only accept low, high and max", () => {
@@ -116,9 +165,11 @@ test("glm-5.3 and glm-5.4 only accept low, high and max", () => {
 		assert.equal(clampEffort(model, "medium"), "high", model);
 		assert.equal(clampEffort(model, "xhigh"), "max", model);
 		assert.equal(clampEffort(model, "minimal"), "low", model);
-		assert.equal(clampEffort(model, "none"), undefined, model);
+		assert.equal(clampEffort(model, "none"), "low", model);
 	}
 	assert.equal(clampEffort("glm-5.2", "low"), "high");
+	assert.equal(clampEffort("glm-5.2", "none"), "high");
+	assert.equal(clampEffort("glm-5.2", "xhigh"), "max");
 });
 
 test("catalog ids are read out of the models payload", () => {
