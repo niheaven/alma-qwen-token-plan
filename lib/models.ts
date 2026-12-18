@@ -18,6 +18,8 @@ export interface ProviderModel {
 		functionCalling: boolean;
 		vision: boolean;
 		imageOutput: boolean;
+		/** Offered thinking levels in Alma's composer vocabulary (no `off`). */
+		reasoningLevels: string[];
 	};
 }
 
@@ -219,6 +221,9 @@ const DEFAULT_LEVELS: Partial<Record<Level, string | null>> = {
 	max: "max",
 };
 
+/** Alma's composer thinking-level vocabulary, in its own order. */
+const COMPOSER_ORDER: Level[] = ["low", "medium", "high", "xhigh", "max"];
+
 /** Offered levels: `null` is not offered, and xhigh/max need an explicit name. */
 function offeredLevels(levels: Partial<Record<Level, string | null>>): Level[] {
 	return LEVEL_ORDER.filter((level) => {
@@ -227,6 +232,27 @@ function offeredLevels(levels: Partial<Record<Level, string | null>>): Level[] {
 		if (level === "xhigh" || level === "max") return mapped !== undefined;
 		return true;
 	});
+}
+
+/** The per-family thinking-level table for an id. */
+function levelsFor(model: string): Partial<Record<Level, string | null>> {
+	return (
+		EFFORT_MAP.find((entry) => entry.test.test(model))?.levels ?? DEFAULT_LEVELS
+	);
+}
+
+/**
+ * The levels Alma's composer can offer for this model. Alma's vocabulary has no
+ * `minimal` (pi collapses it onto `low`) and `off` is handled by the composer
+ * itself, so only the offered levels among low..max are listed.
+ */
+export function reasoningLevelsFor(model: string): string[] {
+	const present = new Set<string>(
+		offeredLevels(levelsFor(model)).map((level) =>
+			level === "minimal" ? "low" : level,
+		),
+	);
+	return COMPOSER_ORDER.filter((level) => present.has(level));
 }
 
 /**
@@ -240,9 +266,7 @@ export function clampEffort(model: string, value: unknown): string | undefined {
 	if (typeof value !== "string") return undefined;
 	const raw = value.trim().toLowerCase();
 	const wanted = raw === "none" ? "off" : raw;
-	const levels =
-		EFFORT_MAP.find((entry) => entry.test.test(model))?.levels ??
-		DEFAULT_LEVELS;
+	const levels = levelsFor(model);
 	const offered = offeredLevels(levels);
 	if (offered.length === 0) return undefined;
 
@@ -294,6 +318,7 @@ function buildModel(id: string): ProviderModel {
 			functionCalling: true,
 			vision: known?.vision ?? !TEXT_ONLY_FAMILY.test(id),
 			imageOutput: false,
+			reasoningLevels: reasoningLevelsFor(id),
 		},
 	};
 }

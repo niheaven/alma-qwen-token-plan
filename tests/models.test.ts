@@ -6,6 +6,7 @@ import {
 	idsFromCatalog,
 	isResponsesModel,
 	modelsFor,
+	reasoningLevelsFor,
 } from "../lib/models.ts";
 
 test("Responses-capable chat models are offered", () => {
@@ -170,6 +171,41 @@ test("glm-5.3 and glm-5.4 only accept low, high and max", () => {
 	assert.equal(clampEffort("glm-5.2", "low"), "high");
 	assert.equal(clampEffort("glm-5.2", "none"), "high");
 	assert.equal(clampEffort("glm-5.2", "xhigh"), "max");
+});
+
+test("Alma composer levels follow each model's offered thinking levels", () => {
+	for (const model of [
+		"auto",
+		"qwen3.7-max",
+		"qwen3.6-plus",
+		"kimi-k3.1-pro",
+		"qwen4-max",
+		"qwen4-max-preview",
+	]) {
+		assert.deepEqual(
+			reasoningLevelsFor(model),
+			["low", "medium", "high", "xhigh", "max"],
+			model,
+		);
+	}
+	assert.deepEqual(reasoningLevelsFor("qwen3.8-max"), [
+		"low",
+		"medium",
+		"xhigh",
+	]);
+	assert.deepEqual(reasoningLevelsFor("deepseek-v4-pro"), [
+		"low",
+		"high",
+		"max",
+	]);
+	assert.deepEqual(reasoningLevelsFor("glm-5.2"), ["high", "max"]);
+	assert.deepEqual(reasoningLevelsFor("glm-5.3"), ["low", "high", "max"]);
+	assert.deepEqual(reasoningLevelsFor("glm-5.4"), ["low", "high", "max"]);
+	assert.deepEqual(modelsFor(["glm-5.4"])[0]?.capabilities.reasoningLevels, [
+		"low",
+		"high",
+		"max",
+	]);
 });
 
 test("catalog ids are read out of the models payload", () => {

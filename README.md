@@ -62,11 +62,11 @@ Without a login, the environment can supply the credential instead:
 
 ## Thinking levels
 
-The provider advertises the reasoning capability, so the composer's thinking level is
-offered. Alma's level names (`none`, `minimal`, `max`, …) do not all exist on the plan, so
-the request body is rewritten in flight, per model, the way pi's `clampThinkingLevel`
-works: the requested level if the model offers it, else the nearest one it does (next
-higher, then next lower). Sending an unsupported level is a 400 on these models.
+The provider advertises the reasoning capability, and each model also carries
+`capabilities.reasoningLevels` in Alma's composer vocabulary (`low`..`max`, no `off`),
+so Alma's thinking selector only offers the levels the model actually takes. The request
+body is still rewritten in flight per model the way pi's `clampThinkingLevel` works, in
+case an old thread or a manual value asks for a level that model does not offer.
 
 - default (`auto`, `qwen3.7-*`, `qwen3.6-*`, `kimi-k3.1-pro`): every level except `none`
   and `minimal`; both land on `low`, and `max` is passed through as `max`
