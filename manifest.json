@@ -1,7 +1,7 @@
 {
 	"id": "qwen-token-plan",
 	"name": "Qwen Token Plan",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Use a Qwen Token Plan subscription (sk-sp-…) in Alma: China or International, live model catalog, Qwen/DeepSeek/GLM/Kimi over the plan's Responses wire.",
 	"author": {
 		"name": "Hsiao-nan Cheung",
